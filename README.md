@@ -120,15 +120,3 @@ Documentación: [Packaging for Android](https://flet.dev/docs/publish/android/).
 ## Propósito académico
 
 Aplica punteros explícitos (`anterior` / `siguiente`), TDA propios y MVC en una interfaz gráfica, sin ORM para la lógica en memoria.
-
-## [COMPLETAR: objetivo de negocio o tema específico de la materia]
-
----
-
-## Pendientes de documentación
-
-- [ ] Objetivo de negocio o pregunta de investigación de la asignatura
-- [ ] Autor(es) / equipo y fecha de entrega
-- [ ] Licencia del proyecto
-- [ ] Capturas de pantalla
-- [ ] Conectar el buscador de la UI con `IndiceTitulos` / `buscar_por_titulo`
