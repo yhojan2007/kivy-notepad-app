@@ -27,4 +27,4 @@ path = "src"
 [tool.flet.android]
 # Un APK por arquitectura (más liviano para instalar a mano en el teléfono).
 split_per_abi = true
-min_sdk_version = 21
+min_sdk_version = 24

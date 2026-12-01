@@ -1,84 +1,146 @@
+"""Historial undo/redo con pilas de tamaño fijo (``collections.deque``).
+
+Expone la misma interfaz pública que ``nota_editor.NotaEditor`` para poder
+intercambiar ambos en el controlador con ``NotaEditor(100)``.
+"""
+
 from collections import deque
+
+
+class _Tope:
+    """Compatibilidad con la pila enlazada: el controlador/editor leen ``.contenido``."""
+
+    def __init__(self, contenido: str) -> None:
+        self.contenido: str = contenido
 
 
 class PilaHistorial:
     """Pila de tamaño máximo fijo respaldada por una deque."""
 
-    def __init__(self, tamano_maximo: int) -> None:
-        """Inicializa la pila con un límite fijo de elementos."""
-        self.tamano_maximo: int = tamano_maximo
-        self._elementos: deque[str] = deque(maxlen=tamano_maximo)
+    def __init__(self, max_size: int) -> None:
+        """Inicializa la pila con un límite fijo de elementos.
 
-    def apilar(self, contenido: str) -> None:
-        """Agrega un estado arriba de la pila; si se llena, borra el más antiguo."""
+        Args:
+            max_size: Cantidad máxima de estados (igual que en la versión enlazada).
+        """
+        self.max_size: int = max_size
+        self._elementos: deque[str] = deque(maxlen=max_size)
+
+    def push(self, contenido: str) -> None:
+        """Agrega un estado arriba de la pila; si se llena, borra el más antiguo.
+
+        Args:
+            contenido: Texto a guardar en la cima.
+        """
         self._elementos.append(contenido)
 
-    def desapilar(self) -> str | None:
-        """Saca y devuelve el estado de arriba de la pila, o None si está vacía."""
-        if self.esta_vacia():
+    def pop(self) -> str | None:
+        """Saca y devuelve el estado de arriba de la pila, o None si está vacía.
+
+        Returns:
+            Contenido del tope, o None si no hay elementos.
+        """
+        if self.es_vacia():
             return None
         return self._elementos.pop()
 
     @property
-    def cima(self) -> str | None:
-        """Devuelve el estado de arriba sin sacarlo, o None si está vacía."""
-        if self.esta_vacia():
+    def tope(self) -> _Tope | None:
+        """Cima de la pila con atributo ``contenido``, o None si está vacía.
+
+        Returns:
+            Objeto compatible con ``NodoEstado.contenido`` de la otra implementación.
+        """
+        if self.es_vacia():
             return None
-        return self._elementos[-1]
+        return _Tope(self._elementos[-1])
 
     @property
-    def tamano_actual(self) -> int:
-        """Devuelve cuántos estados hay guardados en la pila."""
+    def actual_size(self) -> int:
+        """Cantidad de estados guardados.
+
+        Returns:
+            Tamaño actual de la pila.
+        """
         return len(self._elementos)
 
-    def esta_vacia(self) -> bool:
-        """Indica si la pila no tiene elementos."""
+    def es_vacia(self) -> bool:
+        """Indica si la pila no tiene elementos.
+
+        Returns:
+            True si no hay estados.
+        """
         return len(self._elementos) == 0
 
-    def limpiar(self) -> None:
+    def clear(self) -> None:
         """Vacía todos los elementos conservando el límite máximo."""
         self._elementos.clear()
 
 
-class NotaEditorEstatic:
-    """Administra el historial de deshacer y rehacer para una nota."""
+class NotaEditor:
+    """Maneja el historial de deshacer/rehacer para una nota (pilas estáticas)."""
 
-    def __init__(self, max_historial: int = 100) -> None:
-        """Inicializa las pilas de deshacer y rehacer con límite fijo."""
-        self.pila_deshacer: PilaHistorial = PilaHistorial(max_historial)
-        self.pila_rehacer: PilaHistorial = PilaHistorial(max_historial)
+    def __init__(self, max_history: int = 100) -> None:
+        """Inicializa las pilas de deshacer y rehacer con límite fijo.
+
+        Args:
+            max_history: Tamaño máximo de cada pila (misma firma que la versión enlazada).
+        """
+        self.undo_stack = PilaHistorial(max_history)
+        self.redo_stack = PilaHistorial(max_history)
 
     def iniciar(self, contenido_inicial: str) -> None:
-        """Guarda el contenido inicial como base al abrir una nota."""
-        self.limpiar_historial()
-        self.pila_deshacer.apilar(contenido_inicial)
+        """Llamar al abrir una nota: el estado inicial queda como base.
+
+        Args:
+            contenido_inicial: Texto con el que arranca el historial.
+        """
+        self.clear_historial()
+        self.undo_stack.push(contenido_inicial)
 
     def guardar_estado(self, nuevo_contenido: str) -> None:
-        """Registra un cambio si es distinto al último estado guardado."""
-        if self.pila_deshacer.cima == nuevo_contenido:
+        """Registra un cambio si es distinto al último estado guardado.
+
+        Args:
+            nuevo_contenido: Contenido actual del editor.
+        """
+        if self.undo_stack.tope and self.undo_stack.tope.contenido == nuevo_contenido:
             return
-        self.pila_deshacer.apilar(nuevo_contenido)
-        self.pila_rehacer.limpiar()
+        self.undo_stack.push(nuevo_contenido)
+        self.redo_stack.clear()
 
     def deshacer(self) -> str | None:
-        """Vuelve al estado anterior si hay más de uno (protege el estado base)."""
-        if self.pila_deshacer.tamano_actual <= 1:
+        """Vuelve al estado anterior si hay más de uno (protege el estado base).
+
+        Returns:
+            Contenido restaurado, o None si no se puede deshacer.
+        """
+        if self.undo_stack.actual_size <= 1:
             return None
-        estado_actual = self.pila_deshacer.desapilar()
-        if estado_actual is not None:
-            self.pila_rehacer.apilar(estado_actual)
-        return self.pila_deshacer.cima
+        contenido = self.undo_stack.pop()
+        if contenido is not None:
+            self.redo_stack.push(contenido)
+        tope = self.undo_stack.tope
+        return tope.contenido if tope is not None else None
 
     def rehacer(self) -> str | None:
-        """Recupera el último estado deshecho si existe en la pila de rehacer."""
-        if self.pila_rehacer.esta_vacia():
+        """Recupera el último estado deshecho.
+
+        Returns:
+            Contenido reaplicado, o None si la pila de rehacer está vacía.
+        """
+        if self.redo_stack.es_vacia():
             return None
-        estado_recuperado = self.pila_rehacer.desapilar()
-        if estado_recuperado is not None:
-            self.pila_deshacer.apilar(estado_recuperado)
-        return estado_recuperado
+        contenido = self.redo_stack.pop()
+        if contenido is not None:
+            self.undo_stack.push(contenido)
+        return contenido
 
     def clear_historial(self) -> None:
         """Borra por completo el historial de deshacer y rehacer."""
-        self.pila_deshacer.limpiar()
-        self.pila_rehacer.limpiar()
+        self.undo_stack.clear()
+        self.redo_stack.clear()
+
+
+# Alias por si algún import antiguo usa el nombre anterior.
+NotaEditorEstatic = NotaEditor

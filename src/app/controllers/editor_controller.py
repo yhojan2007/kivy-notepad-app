@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 from app.models.lista_nota import ListaNota
 from app.models.nota_editor import NotaEditor
+from app.models.nota_editor_estatic import NotaEditorEstatic
 from app.views.editor_view import EditorView
 
 
@@ -31,7 +32,7 @@ class EditorController:
         self._lista = lista
         self._on_volver = on_volver
         self._on_eliminar = on_eliminar
-        self._historial = NotaEditor(max_history=100)
+        self._historial = NotaEditor(100)
         self.nota_id_actual: str | None = None
         self._bloqueo_edicion = False
         self.vista = EditorView(
