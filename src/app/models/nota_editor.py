@@ -1,5 +1,3 @@
-from app.models.nodo_nota import NodoNota
-
 class NodoEstado:
     """Nodo para la pila de historial, contiene el contenido de la nota."""
     def __init__(self, contenido: str) -> None:

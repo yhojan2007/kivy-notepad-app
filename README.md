@@ -1,100 +1,125 @@
-# 📝 Notepad — Aplicación de Notas con Estructuras de Datos Personalizadas
+# Notepad — Notas con estructuras de datos personalizadas
 
-Aplicación de notas de escritorio con interfaz gráfica desarrollada en **Python** con el framework **Kivy**, que funciona como proyecto académico para practicar **Estructuras de Datos y Algoritmos**.
+Aplicación de notas en **Python** con interfaz **Flet** y arquitectura **MVC**. Proyecto académico para practicar **estructuras de datos y algoritmos**: la lógica en memoria usa TDA propios (lista doblemente enlazada y pilas). La persistencia es **SQLite**.
 
-En lugar de depender de las colecciones de alto nivel de Python o de una base de datos externa pesada para la lógica central, la aplicación implementa **TDA personalizados desde cero**: una **Lista Doblemente Enlazada** para la organización de notas y **Pilas** para el historial de deshacer/rehacer. La persistencia de las notas se realiza con **SQLite**.
+## Características
 
-## ✨ Características Principales
+1. **Organización de notas (Move-To-Front / `ListaNota`)**  
+   Lista doblemente enlazada. Al crear o editar una nota, pasa a la cabeza según su fecha de modificación.
 
-1. **Organización de Notas (Move-To-Front / `ListaNota`):**
-   Las notas se gestionan mediante una Lista Doblemente Enlazada personalizada.
-   Al crear o editar una nota, esta se desplaza automáticamente al inicio (`cabeza`) de la lista según su marca de modificación, garantizando que las notas más recientes aparezcan siempre en la parte superior de la interfaz, sin algoritmos de ordenamiento pesados.
+2. **Deshacer y rehacer (`NotaEditor` / `PilaHistorial`)**  
+   Pilas con lista doblemente enlazada (`fondo` / `tope`), hasta 100 estados.
 
-2. **Sistema de Deshacer y Rehacer (`NotaEditor` / `PilaHistorial`):**
-   El historial de edición de texto se gestiona mediante una pila construida con una Lista Doblemente Enlazada, utilizando los punteros explícitos `fondo` (base) y `tope` (cima).
-   Soporta seguimiento en tiempo real del historial con un límite máximo de tamaño (`max_history = 100`) y eliminación automática de las entradas más antiguas cuando la pila se llena.
+3. **Persistencia (`NotaRepositorio`)**  
+   SQLite (`notas.db`). En escritorio: `user_data/`. En Android (APK): carpeta de datos de la app (`FLET_APP_STORAGE_DATA`).
 
-3. **Persistencia (`NotaRepositorio`):**
-   Las notas se guardan en una base de datos **SQLite** (`notas.db`) con título, contenido y fecha de modificación, en la carpeta de datos privada de la aplicación (`user_data_dir`).
+4. **Índice de títulos (`Trie` / `IndiceTitulos`)**  
+   Existe en el modelo. El campo «Buscar notas» de la UI aún no está conectado.
 
-4. **Búsqueda por título (`Trie` / `IndiceTitulos`):**
-   Se implementa un índice de prefijos (Trie) sobre palabras tokenizadas (minúsculas y sin tildes). La coincidencia por título usa todas las palabras de la consulta y la pantalla de inicio incluye sugerencias de autocompletado (hasta 4 coincidencias).
+5. **Interfaz MVC con Flet**  
+   Vistas solo dibujan; controladores usan el modelo. Rutas `/` y `/editor`.
 
-## 📂 Estructura del Proyecto
+## Estructura del proyecto
 
 ```text
 Notepad/
-├── app/
-│   ├── data/
-│   │   └── nota_repositorio.py        # Persistencia en SQLite
-│   ├── models/
-│   │   ├── busqueda_titulos.py        # Trie, tokenización e índice de títulos
-│   │   ├── lista_nota.py              # Lista doblemente enlazada (Move-To-Front)
-│   │   ├── nodo_nota.py               # Nodo de la lista de notas
-│   │   └── nota_editor.py             # Pilas para el historial undo/redo
-│   └── screens/
-│       ├── home_screen.py             # Lista y buscador de notas
-│       └── editor_screen.py           # Editor, historial y menú
-├── kv/
-│   ├── theme.kv                       # Tema y widgets compartidos
-│   ├── home.kv                        # Diseño de la pantalla principal
-│   └── editor.kv                      # Diseño del editor
-├── assets/
-│   └── fonts/
-│       └── MaterialIcons-Regular.ttf # Fuente de iconos
-├── main.py                            # Punto de entrada de la aplicación
-├── buildozer.spec                     # Configuración para Android
-├── dockerfile                         # Imagen de Buildozer para compilar el APK
-└── requirements.txt
+├── pyproject.toml                 # Metadatos y config de flet build
+├── requirements.txt
+├── README.md
+└── src/
+    ├── main.py                    # Punto de entrada
+    ├── assets/
+    │   └── icon.svg               # Icono de la app (Android / escritorio)
+    └── app/
+        ├── controllers/
+        ├── data/
+        ├── models/
+        └── views/
 ```
 
-## 🚀 Primeros Pasos
+## Requisitos
 
-### Prerrequisitos
+- Python 3.10 o superior
+- pip
 
-- **Python 3.10 o superior**.
-- **pip**.
+Para generar el APK también hace falta espacio en disco y red la primera vez (Flet puede descargar Flutter, JDK 17 y Android SDK).
 
-### Instalación y ejecución
+## Instalación y ejecución (escritorio)
 
-1. Navega hasta la carpeta raíz del proyecto.
-2. Crea y activa un entorno virtual:
+```bash
+python -m venv venv
+```
 
-   ```bash
-   python -m venv venv
-   # En Windows (PowerShell/CMD):
-   venv\Scripts\activate
-   # En macOS/Linux:
-   source venv/bin/activate
-   ```
+Windows:
 
-3. Instala las dependencias (Kivy y sus dependencias de plataforma):
+```bash
+venv\Scripts\activate
+```
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+macOS / Linux:
 
-4. Ejecuta la aplicación:
+```bash
+source venv/bin/activate
+```
 
-   ```bash
-   python main.py
-   ```
+```bash
+pip install -r requirements.txt
+python src/main.py
+```
 
-## 💻 Uso
+También puedes usar:
 
-1. En la pantalla principal se listan las notas desde la más reciente a la más antigua; se escribe en el buscador para filtrar por título o ver sugerencias de autocompletado.
-2. El botón flotante (`+`) crea una nueva nota.
-3. En el editor: las flechas de la barra superior accionan deshacer / rehacer; el menú de tres puntos permite guardar o eliminar la nota.
-4. Al guardar una nota editada, esta se reordena automáticamente al inicio de la lista.
+```bash
+flet run
+```
 
-## 📱 Despliegue
+## Generar el APK (Android)
 
-- **Android:** el repositorio incluye `buildozer.spec` y un `dockerfile` basado en la imagen `kivy/buildozer` para compilar el APK. El spec define permisos de `INTERNET`, orientación vertical, SDK 33, versión mínima API 21 y arquitecturas `arm64-v8a` / `armeabi-v7a`.
-- **Escritorio:** la app se ejecuta directamente con `python main.py` sobre el entorno virtual.
+Desde la raíz del proyecto, con el entorno virtual activado:
 
-## 👨‍💻 Propósito Académico
+```bash
+flet build apk
+```
 
-Este proyecto demuestra la aplicación práctica de punteros de memoria a bajo nivel (`anterior` y `siguiente`), Tipos de Datos Abstractos (TDA) personalizados y el manejo de eventos en interfaces gráficas, sin depender de librerías externas o frameworks de bases de datos para la lógica en memoria.
+La primera compilación puede tardar mucho. Al terminar, los APK quedan en:
+
+```text
+build/apk/
+```
+
+Con `split_per_abi = true` en `pyproject.toml` se genera un APK por arquitectura. En la mayoría de teléfonos actuales usa el de **`arm64-v8a`**.
+
+### Otras opciones
+
+```bash
+# Más detalle en la consola
+flet build apk -v
+
+# Paquete para Google Play
+flet build aab
+
+# Limpiar caché de compilación si algo falla
+flet clean
+```
+
+Documentación: [Packaging for Android](https://flet.dev/docs/publish/android/).
+
+### Instalar en el teléfono
+
+1. Copia el `.apk` al móvil.
+2. Permite instalar desde orígenes desconocidos.
+3. Ábrelo e instálalo.
+
+## Uso
+
+1. La pantalla principal lista las notas de la más reciente a la más antigua.
+2. El botón `+` abre el editor vacío.
+3. Deshacer / rehacer actúan sobre el contenido; el menú guarda o elimina.
+4. Una nota nueva vacía no se guarda. Título en blanco al guardar → «Sin título».
+
+## Propósito académico
+
+Aplica punteros explícitos (`anterior` / `siguiente`), TDA propios y MVC en una interfaz gráfica, sin ORM para la lógica en memoria.
 
 ## [COMPLETAR: objetivo de negocio o tema específico de la materia]
 
@@ -102,11 +127,8 @@ Este proyecto demuestra la aplicación práctica de punteros de memoria a bajo n
 
 ## Pendientes de documentación
 
-Marcadores `[COMPLETAR]` que faltan por definir o verificar en el repositorio:
-
-- [ ] Objetivo de negocio o pregunta de investigación específica de la asignatura.
-- [ ] Autor(es) / equipo y fecha de entrega.
-- [ ] Licencia del proyecto (no se encontró archivo `LICENSE`).
-- [ ] Capturas de pantalla de la interfaz (no se encontraron en el repo).
-- [ ] URL o instrucciones de despliegue demo.
-- [ ] Confirmar si `requirements.txt` debe conservarse como lockfile o convertirse a versiones mínimas.
+- [ ] Objetivo de negocio o pregunta de investigación de la asignatura
+- [ ] Autor(es) / equipo y fecha de entrega
+- [ ] Licencia del proyecto
+- [ ] Capturas de pantalla
+- [ ] Conectar el buscador de la UI con `IndiceTitulos` / `buscar_por_titulo`

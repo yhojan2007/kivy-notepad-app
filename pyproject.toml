@@ -1,0 +1,30 @@
+[project]
+name = "notepad"
+version = "0.1.0"
+description = "Aplicación de notas con estructuras de datos personalizadas (lista doblemente enlazada y pilas) e interfaz Flet."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "flet>=1.1.4",
+]
+
+[dependency-groups]
+dev = [
+    "flet-cli>=1.1.4",
+    "flet-desktop>=1.1.4",
+]
+
+[tool.flet]
+# Identificador inverso del paquete Android: com.estructurasdatos.notepad
+org = "com.estructurasdatos"
+product = "Notas"
+company = "Estructuras de Datos"
+copyright = "Copyright (C) 2026"
+
+[tool.flet.app]
+path = "src"
+
+[tool.flet.android]
+# Un APK por arquitectura (más liviano para instalar a mano en el teléfono).
+split_per_abi = true
+min_sdk_version = 21
